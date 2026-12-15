@@ -1,0 +1,32 @@
+ID Test Case,Modul/Fitur,Method & Endpoint,Deskripsi/Skenario,Auth/Role,Request Payload/Parameter,Ekspektasi Status Code & Respons (UTS),Hasil Aktual Status Code & Respons (UAS),Status (Pass/Fail)
+TC-01,Auth,POST /api/v1/auth/register,Registrasi user baru dengan data lengkap,Public,"{name, username, email, phone, address, password, password_confirmation}",201 Created + user & access_token,201 Created + user & access_token,Pass
+TC-02,Auth,POST /api/v1/auth/register,Registrasi gagal karena email sudah terdaftar / validasi,Public,"{name, email (duplikat), password}",422 Unprocessable Entity + errors,422 Unprocessable Entity + errors,Pass
+TC-03,Auth,POST /api/v1/auth/login,Login user/admin dengan kredensial valid,Public,"{email, password}",200 OK + access_token,200 OK + access_token,Pass
+TC-04,Auth,GET /api/v1/auth/me,Ambil data user yang sedang login,auth:sanctum,Header: Authorization Bearer <token>,200 OK + data user,200 OK + data user,Pass
+TC-05,Auth,POST /api/v1/auth/logout,Logout dan hapus token aktif,auth:sanctum,Header: Authorization Bearer <token>,200 OK + message logout,200 OK + message logout,Pass
+TC-06,Profil,GET /api/v1/profile,Lihat profil lengkap user yang login,auth:sanctum,Header: Authorization Bearer <token>,200 OK + data profil & avatar_url,200 OK + data profil & avatar_url,Pass
+TC-07,Profil,PUT /api/v1/profile,Perbarui nama/username/phone/alamat profil,auth:sanctum,"{name, username, phone, address}",200 OK + data profil terbaru,200 OK + data profil terbaru,Pass
+TC-08,Profil,PUT /api/v1/profile/password,Ubah password user,auth:sanctum,"{current_password, password, password_confirmation}",200 OK + message berhasil,200 OK + message berhasil,Pass
+TC-09,Profil,POST /api/v1/profile/avatar,Upload foto profil user,auth:sanctum,"form-data: avatar (file jpg/png/webp)",200 OK + avatar_url,200 OK + avatar_url,Pass
+TC-10,Katalog,GET /api/v1/categories,Ambil daftar semua kategori,Public,-,200 OK + list kategori,200 OK + list kategori,Pass
+TC-11,Katalog,GET /api/v1/categories/{slug},Ambil detail kategori berdasarkan slug,Public,-,200 OK + detail kategori,200 OK + detail kategori,Pass
+TC-12,Katalog,GET /api/v1/products,Ambil daftar produk dengan filter & search,Public,"?search=...&category_id=...&per_page=24",200 OK + list produk & image_url,200 OK + list produk & image_url,Pass
+TC-13,Katalog,GET /api/v1/products/{slug},Ambil detail produk berdasarkan slug,Public,-,200 OK + detail produk,200 OK + detail produk,Pass
+TC-14,Katalog,GET /api/v1/products/{slug}/availability,Cek ketersediaan stok produk pada tanggal sewa,Public,"?start_date=YYYY-MM-DD&end_date=YYYY-MM-DD",200 OK + available_stock,200 OK + available_stock,Pass
+TC-15,Rental,GET /api/v1/rentals,Ambil riwayat pesanan milik user yang login,auth:sanctum,Header: Authorization Bearer <token>,200 OK + list rental user,200 OK + list rental user,Pass
+TC-16,Rental,POST /api/v1/rentals,Buat pesanan rental baru,auth:sanctum,"{start_date, end_date, delivery_method, pickup_time, items}",201 Created + data rental,201 Created + data rental,Pass
+TC-17,Rental,GET /api/v1/rentals/{id},Ambil detail pesanan milik user yang login,auth:sanctum,-,200 OK + detail rental,200 OK + detail rental,Pass
+TC-18,Rental,POST /api/v1/rentals/{id}/cancel,Batalkan pesanan berstatus pending,auth:sanctum,-,200 OK + status cancelled,200 OK + status cancelled,Pass
+TC-19,Pembayaran QRIS,POST /api/v1/rentals/{id}/pay-qris,Generate QRIS simulasi untuk DP 50% / full,auth:sanctum,"{payment_type: dp|full}",200 OK + qr_string & qr_image_url,200 OK + qr_string & qr_image_url,Pass
+TC-20,Pembayaran QRIS,POST /api/v1/rentals/{id}/confirm-qris,Konfirmasi simulasi pembayaran QRIS berhasil,auth:sanctum,"{payment_type: dp|full}",200 OK + payment_status dp_paid/paid,200 OK + payment_status dp_paid/paid,Pass
+TC-21,Admin Dashboard,GET /api/v1/admin/dashboard,Ambil statistik pendapatan/rental/produk/stok menipis,auth:sanctum + admin,-,200 OK + statistik dashboard,200 OK + statistik dashboard,Pass
+TC-22,Admin Dashboard,GET /api/v1/admin/dashboard,Akses ditolak jika user bukan admin,auth:sanctum (role user),-,403 Forbidden,403 Forbidden,Pass
+TC-23,Admin Kategori,POST /api/v1/admin/categories,Tambah kategori baru,auth:sanctum + admin,"{name}",201 Created + data kategori,201 Created + data kategori,Pass
+TC-24,Admin Kategori,PUT /api/v1/admin/categories/{id},Ubah nama/slug kategori,auth:sanctum + admin,"{name}",200 OK + data kategori,200 OK + data kategori,Pass
+TC-25,Admin Kategori,DELETE /api/v1/admin/categories/{id},Hapus kategori,auth:sanctum + admin,-,200 OK + message terhapus,200 OK + message terhapus,Pass
+TC-26,Admin Produk,POST /api/v1/admin/products,Tambah produk baru beserta opsional foto,auth:sanctum + admin,"form-data: category_id, name, price_per_day, stock, image",201 Created + data produk,201 Created + data produk,Pass
+TC-27,Admin Produk,POST /api/v1/admin/products/{id}/image,Upload/ganti foto produk,auth:sanctum + admin,"form-data: image (file jpg/png/webp <= 2MB)",200 OK + image_url baru,200 OK + image_url baru,Pass
+TC-28,Admin Produk,PUT /api/v1/admin/products/{id},Edit data produk (kategori/nama/harga/stok),auth:sanctum + admin,"{category_id, name, price_per_day, stock}",200 OK + data produk terbaru,200 OK + data produk terbaru,Pass
+TC-29,Admin Produk,DELETE /api/v1/admin/products/{id},Hapus produk beserta file fotonya,auth:sanctum + admin,-,200 OK + message terhapus,200 OK + message terhapus,Pass
+TC-30,Admin Rental,GET /api/v1/admin/rentals,Ambil semua daftar transaksi rental customer,auth:sanctum + admin,"?status=...&search=...",200 OK + list semua rental,200 OK + list semua rental,Pass
+TC-31,Admin Rental,PUT /api/v1/admin/rentals/{id}/status,Ubah status pesanan rental,auth:sanctum + admin,"{status: confirmed|active|completed|cancelled}",200 OK + status terupdate,200 OK + status terupdate,Pass
