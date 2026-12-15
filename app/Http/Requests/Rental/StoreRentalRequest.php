@@ -49,6 +49,24 @@ class StoreRentalRequest extends FormRequest
                 'max:20',
             ],
 
+            // ── Metode pengambilan & pengantaran ─────────────────────────
+            'delivery_method' => [
+                'sometimes',
+                'in:pickup,delivery',
+            ],
+            'delivery_address' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:255',
+                'required_if:delivery_method,delivery',
+            ],
+            'pickup_time' => [
+                'sometimes',
+                'nullable',
+                'date_format:H:i',
+            ],
+
             // ── Catatan opsional ─────────────────────────────────────────
             'notes' => [
                 'sometimes',
@@ -62,22 +80,26 @@ class StoreRentalRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'start_date.required'          => 'Tanggal mulai wajib diisi.',
-            'start_date.date_format'       => 'Format tanggal mulai harus YYYY-MM-DD.',
-            'start_date.after_or_equal'    => 'Tanggal mulai tidak boleh di masa lalu.',
-            'end_date.required'            => 'Tanggal selesai wajib diisi.',
-            'end_date.date_format'         => 'Format tanggal selesai harus YYYY-MM-DD.',
-            'end_date.after'               => 'Tanggal selesai harus setelah tanggal mulai.',
-            'items.required'               => 'Daftar produk wajib diisi.',
-            'items.array'                  => 'Format items harus berupa array.',
-            'items.min'                    => 'Minimal harus ada 1 produk yang dipesan.',
-            'items.max'                    => 'Maksimal 10 jenis produk per transaksi.',
-            'items.*.product_id.required'  => 'Product ID wajib diisi pada setiap item.',
-            'items.*.product_id.exists'    => 'Produk dengan ID :input tidak ditemukan.',
-            'items.*.quantity.required'    => 'Quantity wajib diisi pada setiap item.',
-            'items.*.quantity.min'         => 'Quantity minimal 1 unit.',
-            'items.*.quantity.max'         => 'Quantity maksimal 20 unit per produk.',
-            'notes.max'                    => 'Catatan maksimal 500 karakter.',
+            'start_date.required' => 'Tanggal mulai wajib diisi.',
+            'start_date.date_format' => 'Format tanggal mulai harus YYYY-MM-DD.',
+            'start_date.after_or_equal' => 'Tanggal mulai tidak boleh di masa lalu.',
+            'end_date.required' => 'Tanggal selesai wajib diisi.',
+            'end_date.date_format' => 'Format tanggal selesai harus YYYY-MM-DD.',
+            'end_date.after' => 'Tanggal selesai harus setelah tanggal mulai.',
+            'items.required' => 'Daftar produk wajib diisi.',
+            'items.array' => 'Format items harus berupa array.',
+            'items.min' => 'Minimal harus ada 1 produk yang dipesan.',
+            'items.max' => 'Maksimal 10 jenis produk per transaksi.',
+            'items.*.product_id.required' => 'Product ID wajib diisi pada setiap item.',
+            'items.*.product_id.exists' => 'Produk dengan ID :input tidak ditemukan.',
+            'items.*.quantity.required' => 'Quantity wajib diisi pada setiap item.',
+            'items.*.quantity.min' => 'Quantity minimal 1 unit.',
+            'items.*.quantity.max' => 'Quantity maksimal 20 unit per produk.',
+            'delivery_method.in' => 'Metode pengambilan harus pickup atau delivery.',
+            'delivery_address.required_if' => 'Alamat antar wajib diisi jika memilih antar ke lokasi.',
+            'delivery_address.max' => 'Alamat antar maksimal 255 karakter.',
+            'pickup_time.date_format' => 'Format jam harus HH:MM.',
+            'notes.max' => 'Catatan maksimal 500 karakter.',
         ];
     }
 
@@ -87,9 +109,9 @@ class StoreRentalRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v) {
-            $items      = $this->input('items', []);
+            $items = $this->input('items', []);
             $productIds = array_column($items, 'product_id');
-            $unique     = array_unique($productIds);
+            $unique = array_unique($productIds);
 
             if (count($productIds) !== count($unique)) {
                 $v->errors()->add('items', 'Terdapat produk duplikat dalam daftar pesanan. Gunakan satu baris per produk.');
@@ -103,7 +125,7 @@ class StoreRentalRequest extends FormRequest
             response()->json([
                 'success' => false,
                 'message' => 'Validation failed',
-                'errors'  => $validator->errors(),
+                'errors' => $validator->errors(),
             ], 422)
         );
     }

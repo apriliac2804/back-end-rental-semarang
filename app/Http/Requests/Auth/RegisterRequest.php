@@ -16,8 +16,11 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name'     => ['required', 'string', 'min:2', 'max:100'],
-            'email'    => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'username' => ['nullable', 'string', 'min:3', 'max:50', 'unique:users,username'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:500'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ];
     }
@@ -25,14 +28,14 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required'          => 'Nama wajib diisi.',
-            'name.min'               => 'Nama minimal 2 karakter.',
-            'email.required'         => 'Email wajib diisi.',
-            'email.email'            => 'Format email tidak valid.',
-            'email.unique'           => 'Email sudah terdaftar.',
-            'password.required'      => 'Password wajib diisi.',
-            'password.min'           => 'Password minimal 8 karakter.',
-            'password.confirmed'     => 'Konfirmasi password tidak cocok.',
+            'name.required' => 'Nama wajib diisi.',
+            'name.min' => 'Nama minimal 2 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ];
     }
 
@@ -46,7 +49,7 @@ class RegisterRequest extends FormRequest
             response()->json([
                 'success' => false,
                 'message' => 'Validation failed',
-                'errors'  => $validator->errors(),
+                'errors' => $validator->errors(),
             ], 422)
         );
     }

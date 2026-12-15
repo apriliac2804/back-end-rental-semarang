@@ -3,47 +3,31 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Resources\CategoryResource;
+use App\Models\Category;
+use Illuminate\Http\JsonResponse;
 
 class CategoryController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(): JsonResponse
     {
-        //
+        $categories = Category::withCount('products')
+            ->orderBy('name')
+            ->get();
+
+        return $this->successResponse(
+            data: CategoryResource::collection($categories),
+            message: 'Daftar kategori berhasil diambil.',
+        );
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function show(Category $category): JsonResponse
     {
-        //
-    }
+        $category->loadCount('products');
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        return $this->successResponse(
+            data: new CategoryResource($category),
+            message: 'Detail kategori berhasil diambil.',
+        );
     }
 }

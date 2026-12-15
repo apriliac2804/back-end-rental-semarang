@@ -1,0 +1,2 @@
+DB_CONNECTION=sqlite
+DB_DATABASE=C:/laragon/www/be-rental/database/database.sqlite

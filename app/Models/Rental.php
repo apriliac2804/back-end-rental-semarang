@@ -16,21 +16,28 @@ class Rental extends Model
         'end_date',
         'total_price',
         'status',
+        'delivery_method',
+        'delivery_address',
+        'pickup_time',
     ];
 
     protected $casts = [
-        'start_date'  => 'date',
-        'end_date'    => 'date',
+        'start_date' => 'date',
+        'end_date' => 'date',
         'total_price' => 'decimal:2',
     ];
 
     // ----------------------------------------------------------------
     // Konstanta Status
     // ----------------------------------------------------------------
-    const STATUS_PENDING   = 'pending';
+    const STATUS_PENDING = 'pending';
+
     const STATUS_CONFIRMED = 'confirmed';
-    const STATUS_ACTIVE    = 'active';
+
+    const STATUS_ACTIVE = 'active';
+
     const STATUS_COMPLETED = 'completed';
+
     const STATUS_CANCELLED = 'cancelled';
 
     // ----------------------------------------------------------------

@@ -1,58 +1,94 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
 
-## About Laravel
+## Autentikasi & Header
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+API menggunakan **Laravel Sanctum** (Bearer Token).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Header umum:**
+  ```
+  Accept: application/json
+  ```
+- **Header untuk endpoint Private / Admin:**
+  ```
+  Authorization: Bearer <token>
+  Accept: application/json
+  ```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Daftar Endpoint
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### 1. Auth (Public & Private)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Method | Endpoint | Akses | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/auth/register` | Public | Registrasi user baru |
+| `POST` | `/api/v1/auth/login` | Public | Login & mendapatkan Bearer token |
+| `POST` | `/api/v1/auth/logout` | Private (`auth:sanctum`) | Logout & hapus token aktif |
+| `GET` | `/api/v1/auth/me` | Private (`auth:sanctum`) | Ambil data profil user yang sedang login |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+---
 
-## Agentic Development
+### 2. Katalog Publik (Tanpa Login)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Method | Endpoint | Akses | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/categories` | Public | Daftar semua kategori |
+| `GET` | `/api/v1/categories/{slug}` | Public | Detail kategori berdasarkan slug |
+| `GET` | `/api/v1/products` | Public | Daftar produk (mendukung filter & pencarian) |
+| `GET` | `/api/v1/products/{slug}` | Public | Detail produk berdasarkan slug |
+| `GET` | `/api/v1/products/{slug}/availability` | Public | Cek ketersediaan stok produk |
 
-```bash
-composer require laravel/boost --dev
+**Query Parameter untuk `GET /api/v1/products`:**
+- `search` — cari nama produk (contoh: `?search=tenda`)
+- `category_id` — filter berdasarkan ID kategori
+- `status` — `available` atau `unavailable`
+- `min_price` / `max_price` — rentang harga per hari
+- `sort` — `price_asc`, `price_desc`, `name_asc`, `newest`
+- `per_page` — jumlah item per halaman (default `12`, maks `50`)
 
-php artisan boost:install
-```
+> **Catatan Foto Produk:** Response produk menyertakan field `image_url` (berisi URL publik ke `storage/products/...`, atau `null` jika belum ada foto).
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+### 3. Rental Customer (Private — `auth:sanctum`)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Method | Endpoint | Akses | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/rentals` | Private | Daftar riwayat rental milik user yang login |
+| `POST` | `/api/v1/rentals` | Private | Buat pengajuan rental baru |
+| `GET` | `/api/v1/rentals/{id}` | Private | Detail rental milik user yang login |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 4. Admin (`auth:sanctum` + `admin`)
 
-## Security Vulnerabilities
+Hanya dapat diakses oleh user dengan `role = 'admin'`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+#### Manajemen Rental
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/rentals` | Daftar semua rental |
+| `GET` | `/api/v1/admin/rentals/{id}` | Detail rental |
+| `PUT` | `/api/v1/admin/rentals/{id}/status` | Update status rental |
 
-## License
+#### Manajemen Kategori
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/admin/categories` | Tambah kategori baru |
+| `PUT` / `PATCH` | `/api/v1/admin/categories/{id}` | Update kategori |
+| `DELETE` | `/api/v1/admin/categories/{id}` | Hapus kategori |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+#### Manajemen Produk & Upload Foto
+| Method | Endpoint | Keterangan |
+| :--- | :--- | :--- |
+| `POST` | `/api/v1/admin/products` | Tambah produk *(belum diimplementasikan / 501)* |
+| `PUT` / `PATCH` | `/api/v1/admin/products/{id}` | Update produk *(belum diimplementasikan / 501)* |
+| `DELETE` | `/api/v1/admin/products/{id}` | Hapus produk *(belum diimplementasikan / 501)* |
+| `POST` | `/api/v1/admin/products/{id}/image` | Upload atau ganti foto produk |
+
+**Cara Upload Foto Produk (`POST /api/v1/admin/products/{id}/image`):**
+- Gunakan body **`form-data`**
+- Key: `image` (tipe **File**)
+- Format yang didukung: `jpeg`, `png`, `jpg`, `webp` (maksimal `2MB`)
+- File akan disimpan di `storage/app/public/products/`, dan path-nya otomatis tersimpan di kolom `products.image`.

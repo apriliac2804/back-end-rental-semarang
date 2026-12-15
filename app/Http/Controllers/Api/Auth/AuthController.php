@@ -23,11 +23,17 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
+            'name' => $request->name,
+            'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role'     => User::ROLE_USER,
+            'role' => User::ROLE_USER,
         ]);
+
+        $user->forceFill([
+            'username' => $request->username,
+            'phone' => $request->phone,
+            'address' => $request->address,
+        ])->save();
 
         $token = $user->createToken(
             name: 'auth_token',
@@ -36,11 +42,11 @@ class AuthController extends Controller
 
         return $this->createdResponse(
             data: [
-                'user'         => new UserResource($user),
+                'user' => new UserResource($user),
                 'access_token' => $token,
-                'token_type'   => 'Bearer',
+                'token_type' => 'Bearer',
             ],
-            message: 'Registrasi berhasil. Selamat datang, ' . $user->name . '!',
+            message: 'Registrasi berhasil. Selamat datang, '.$user->name.'!',
         );
     }
 
@@ -70,11 +76,11 @@ class AuthController extends Controller
 
         return $this->successResponse(
             data: [
-                'user'         => new UserResource($user),
+                'user' => new UserResource($user),
                 'access_token' => $token,
-                'token_type'   => 'Bearer',
+                'token_type' => 'Bearer',
             ],
-            message: 'Login berhasil. Selamat datang kembali, ' . $user->name . '!',
+            message: 'Login berhasil. Selamat datang kembali, '.$user->name.'!',
         );
     }
 

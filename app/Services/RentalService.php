@@ -28,7 +28,7 @@ class RentalService
     public function generateInvoiceCode(): string
     {
         do {
-            $code = 'INV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
+            $code = 'INV-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
         } while (Rental::where('invoice_code', $code)->exists());
 
         return $code;
@@ -43,18 +43,17 @@ class RentalService
      *   2. Hitung total harga
      *   3. Simpan ke DB dalam satu transaction
      *
-     * @param  User   $user
-     * @param  Carbon $startDate
-     * @param  Carbon $endDate
-     * @param  array  $items       [['product_id' => X, 'quantity' => Y], ...]
-     * @return array  ['rental' => Rental, 'errors' => []]
+     * @param  array  $items  [['product_id' => X, 'quantity' => Y], ...]
+     * @return array ['rental' => Rental, 'errors' => []]
+     *
      * @throws \Throwable
      */
     public function checkout(
         User $user,
         Carbon $startDate,
         Carbon $endDate,
-        array $items
+        array $items,
+        array $details = []
     ): array {
         $durationDays = $startDate->diffInDays($endDate);
 
@@ -73,23 +72,23 @@ class RentalService
         }
 
         // ── 2. Ambil data produk & hitung harga ───────────────────────────────
-        $productIds   = array_column($items, 'product_id');
-        $productsMap  = Product::whereIn('id', $productIds)->get()->keyBy('id');
+        $productIds = array_column($items, 'product_id');
+        $productsMap = Product::whereIn('id', $productIds)->get()->keyBy('id');
 
-        $lineItems  = [];
+        $lineItems = [];
         $totalPrice = 0;
 
         foreach ($items as $item) {
-            $product    = $productsMap->get($item['product_id']);
-            $qty        = (int) $item['quantity'];
-            $unitPrice  = (float) $product->price_per_day;
-            $subtotal   = $qty * $unitPrice * $durationDays;
+            $product = $productsMap->get($item['product_id']);
+            $qty = (int) $item['quantity'];
+            $unitPrice = (float) $product->price_per_day;
+            $subtotal = $qty * $unitPrice * $durationDays;
 
             $lineItems[] = [
-                'product'   => $product,
-                'quantity'  => $qty,
-                'price'     => $unitPrice,      // snapshot harga per hari saat ini
-                'subtotal'  => $subtotal,
+                'product' => $product,
+                'quantity' => $qty,
+                'price' => $unitPrice,      // snapshot harga per hari saat ini
+                'subtotal' => $subtotal,
             ];
 
             $totalPrice += $subtotal;
@@ -97,25 +96,28 @@ class RentalService
 
         // ── 3. Simpan ke Database (DB Transaction) ────────────────────────────
         $rental = DB::transaction(function () use (
-            $user, $startDate, $endDate, $totalPrice, $lineItems
+            $user, $startDate, $endDate, $totalPrice, $lineItems, $details
         ) {
             // a) Buat record rental
             $rental = Rental::create([
-                'user_id'      => $user->id,
+                'user_id' => $user->id,
                 'invoice_code' => $this->generateInvoiceCode(),
-                'start_date'   => $startDate->toDateString(),
-                'end_date'     => $endDate->toDateString(),
-                'total_price'  => $totalPrice,
-                'status'       => Rental::STATUS_PENDING,
+                'start_date' => $startDate->toDateString(),
+                'end_date' => $endDate->toDateString(),
+                'total_price' => $totalPrice,
+                'status' => Rental::STATUS_PENDING,
+                'delivery_method' => $details['delivery_method'] ?? 'pickup',
+                'delivery_address' => $details['delivery_address'] ?? null,
+                'pickup_time' => $details['pickup_time'] ?? null,
             ]);
 
             // b) Buat semua rental_items sekaligus (bulk insert)
             $rentalItemsData = array_map(fn ($line) => [
-                'rental_id'  => $rental->id,
+                'rental_id' => $rental->id,
                 'product_id' => $line['product']->id,
-                'quantity'   => $line['quantity'],
-                'price'      => $line['price'],
-                'subtotal'   => $line['subtotal'],   // snapshot: qty × price × durasi
+                'quantity' => $line['quantity'],
+                'price' => $line['price'],
+                'subtotal' => $line['subtotal'],   // snapshot: qty × price × durasi
                 'created_at' => now(),
                 'updated_at' => now(),
             ], $lineItems);

@@ -19,30 +19,35 @@ class RentalResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'            => $this->id,
-            'invoice_code'  => $this->invoice_code,
-            'status'        => $this->status,
-            'status_label'  => $this->statusLabel(),
+            'id' => $this->id,
+            'invoice_code' => $this->invoice_code,
+            'status' => $this->status,
+            'status_label' => $this->statusLabel(),
 
             // Tanggal
-            'start_date'    => $this->start_date->toDateString(),
-            'end_date'      => $this->end_date->toDateString(),
+            'start_date' => $this->start_date->toDateString(),
+            'end_date' => $this->end_date->toDateString(),
             'duration_days' => $this->duration_days,    // accessor
 
             // Harga
-            'total_price'   => (float) $this->total_price,
+            'total_price' => (float) $this->total_price,
+
+            // Pengambilan / pengantaran
+            'delivery_method' => $this->delivery_method,
+            'delivery_address' => $this->delivery_address,
+            'pickup_time' => $this->pickup_time,
 
             // Items (hanya muncul saat di-load)
-            'items'         => RentalItemResource::collection(
+            'items' => RentalItemResource::collection(
                 $this->whenLoaded('rentalItems')
             ),
-            'items_count'   => $this->whenCounted('rentalItems'),
+            'items_count' => $this->whenCounted('rentalItems'),
 
             // User (hanya muncul saat di-load — untuk admin)
-            'user'          => new UserResource($this->whenLoaded('user')),
+            'user' => new UserResource($this->whenLoaded('user')),
 
-            'created_at'    => $this->created_at?->toIso8601String(),
-            'updated_at'    => $this->updated_at?->toIso8601String(),
+            'created_at' => $this->created_at?->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 
@@ -52,12 +57,12 @@ class RentalResource extends JsonResource
     private function statusLabel(): string
     {
         return match ($this->status) {
-            'pending'   => '⏳ Menunggu Konfirmasi',
+            'pending' => '⏳ Menunggu Konfirmasi',
             'confirmed' => '✅ Dikonfirmasi',
-            'active'    => '🏕️ Sedang Disewa',
+            'active' => '🏕️ Sedang Disewa',
             'completed' => '🎉 Selesai',
             'cancelled' => '❌ Dibatalkan',
-            default     => $this->status,
+            default => $this->status,
         };
     }
 }
